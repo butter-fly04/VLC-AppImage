@@ -42,5 +42,15 @@ test -s ./AppDir/lib/vlc/plugins/plugins.dat
 # Turn AppDir into AppImage
 quick-sharun --make-appimage
 
-# Test the final app
-quick-sharun --test ./dist/*.AppImage
+# Test the final app. VLC refuses to run as root, and the CI container runs
+# as root, so drop to an unprivileged user for the test when needed.
+if [ "$(id -u)" = 0 ]; then
+	id tester >/dev/null 2>&1 || useradd -m tester
+	mkdir -p /tmp/qs-test-tmp
+	chmod 777 /tmp/qs-test-tmp
+	chmod a+rwX .
+	chmod a+rwX ./dist
+	su tester -s /bin/sh -c 'TMPDIR=/tmp/qs-test-tmp HOME=/home/tester quick-sharun --test ./dist/*.AppImage'
+else
+	quick-sharun --test ./dist/*.AppImage
+fi
