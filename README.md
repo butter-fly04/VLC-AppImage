@@ -14,9 +14,18 @@
 
 ---
 
-VLC media player with the full plugin set: FFmpeg-based codec support, Blu-ray and DVD playback (including CSS/AACS/BD+ decryption libraries), subtitles, streaming, visualization and the Qt interface. The Torrent streaming plugin (`vlc-bittorrent`) is included as well.
+VLC media player with the everyday plugin set: FFmpeg-based decoding, H.264/H.265/AV1 encoding, subtitles (ASS/SSA, freetype), common audio outputs (PulseAudio, ALSA, JACK, SDL), streaming (UPnP/DLNA, SRT, NFS, SFTP, live555), playlist/metadata Lua scripts, desktop notifications, device detection (udev) and the Qt interface.
 
-This build deliberately omits two things found in some other VLC AppImages: the Java runtime (only needed for interactive Blu-ray menus — plain playback works without it) and theme tools such as Kvantum/qt6ct.
+To keep the AppImage small, the following optional extras from Arch's `vlc-plugins-all` are **not** included:
+
+- DVD and Blu-ray playback (and their decryption libraries)
+- Torrent streaming (`vlc-bittorrent`)
+- Audio visualization effects (projectM, goom, libvisual)
+- GStreamer decoder wrapper (FFmpeg already handles decoding)
+- Samba/SMB shares and Chromecast output
+- Mesa DRI GPU drivers: OpenGL/EGL/GLES and VA-API hardware acceleration use your host's GPU drivers through quick-sharun's host-driver support (the VLC VA-API, VDPAU and GL/GLX plugins remain bundled)
+
+No Java runtime is bundled either (only needed for interactive Blu-ray menus).
 
 AppImage made using [quick-sharun](https://github.com/pkgforge-dev/Anylinux-AppImages/blob/main/useful-tools/quick-sharun.sh), which makes it extremely easy to turn any binary into a portable package reliably without using containers or similar tricks. 
 

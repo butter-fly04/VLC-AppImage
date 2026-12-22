@@ -16,14 +16,23 @@ export DEPLOY_LOCALE=1
 # so the platform/platformtheme/input plugins are bundled.
 export DEPLOY_QT=1
 export QT_DIR=qt6
+# Do not bundle GPU/Mesa drivers (tens of MB). quick-sharun ships zero
+# drivers and forwards OpenGL/EGL/GLES plus dlopened VA-API drivers to the
+# host stack via cross-libc-dlopen, so hardware acceleration keeps working.
+export USE_HOST_DRIVERS=1
 
 # Deploy dependencies. VLC loads almost everything (Qt GUI, codecs, demuxers,
 # outputs) as dlopened plugins from /usr/lib/vlc, so deploy that whole tree
 # along with the main binary; quick-sharun pulls in each plugin's library
-# closure (ffmpeg, Qt6, GStreamer base libs, libbluray, lua, ...).
+# closure (ffmpeg, Qt6, lua, ...).
 quick-sharun /usr/bin/vlc \
              /usr/lib/vlc \
              /usr/lib/libQt6Gui.so*
+
+# libva (bundled as a dependency of the VA-API plugins) is Arch-built and
+# defaults to /usr/lib/dri; include the common host driver directories so
+# VA-API hardware decoding finds the host's drivers on any distro.
+echo 'LIBVA_DRIVERS_PATH=/usr/lib/dri:/usr/lib/x86_64-linux-gnu/dri:/usr/lib/aarch64-linux-gnu/dri:/usr/lib64/dri:/run/opengl-driver/lib/dri' >> ./AppDir/.env
 
 # quick-sharun does not copy plugins.dat (it is neither a library nor an
 # executable), so regenerate the plugin cache against the bundled plugins.
@@ -45,6 +54,21 @@ test -f ./AppDir/lib/vlc/plugins/gui/libqt_plugin.so
 ls ./AppDir/lib/vlc/plugins/*/*.so >/dev/null
 test -s ./AppDir/lib/vlc/plugins/plugins.dat
 find ./AppDir -name 'libqxcb.so' | grep -q .
+# Hardware-accelerated decode/output plugins stay bundled; only the GPU
+# driver libraries themselves come from the host (USE_HOST_DRIVERS).
+ls ./AppDir/lib/libva.so* >/dev/null
+test -f ./AppDir/lib/vlc/plugins/codec/libvaapi_plugin.so
+test -f ./AppDir/lib/vlc/plugins/codec/libvaapi_drm_plugin.so
+test -f ./AppDir/lib/vlc/plugins/video_output/libgl_plugin.so
+test -f ./AppDir/lib/vlc/plugins/video_output/libglx_plugin.so
+test -f ./AppDir/lib/vlc/plugins/vdpau/libvdpau_avcodec_plugin.so
+# Excluded plugins and Mesa DRI drivers must not be present
+for f in libsmb_plugin.so libgstdecode_plugin.so libstream_out_chromecast_plugin.so \
+         libprojectm_plugin.so libdvdread_plugin.so liblibbluray_plugin.so \
+         libaccess_bittorrent_plugin.so; do
+	! find ./AppDir/lib/vlc -name "$f" | grep -q .
+done
+test ! -d ./AppDir/lib/dri
 
 # Turn AppDir into AppImage
 quick-sharun --make-appimage
