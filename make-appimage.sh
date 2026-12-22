@@ -22,7 +22,8 @@ export QT_DIR=qt6
 # along with the main binary; quick-sharun pulls in each plugin's library
 # closure (ffmpeg, Qt6, GStreamer base libs, libbluray, lua, ...).
 quick-sharun /usr/bin/vlc \
-             /usr/lib/vlc
+             /usr/lib/vlc \
+             /usr/lib/libQt6Gui.so*
 
 # quick-sharun does not copy plugins.dat (it is neither a library nor an
 # executable), so regenerate the plugin cache against the bundled plugins.
@@ -43,6 +44,7 @@ ls ./AppDir/lib/libQt6Widgets.so* >/dev/null
 test -f ./AppDir/lib/vlc/plugins/gui/libqt_plugin.so
 ls ./AppDir/lib/vlc/plugins/*/*.so >/dev/null
 test -s ./AppDir/lib/vlc/plugins/plugins.dat
+find ./AppDir -name 'libqxcb.so' | grep -q .
 
 # Turn AppDir into AppImage
 quick-sharun --make-appimage
