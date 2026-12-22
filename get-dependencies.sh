@@ -7,7 +7,9 @@ ARCH=$(uname -m)
 echo "Installing package dependencies..."
 echo "---------------------------------------------------------------"
 pacman -Syu --noconfirm \
+	autoconf-archive         \
 	base-devel               \
+	boost                    \
 	ca-certificates-mozilla  \
 	desktop-file-utils       \
 	ffmpeg                   \
@@ -15,6 +17,7 @@ pacman -Syu --noconfirm \
 	glib2                    \
 	gtk3                     \
 	hicolor-icon-theme       \
+	libtorrent-rasterbar     \
 	vlc                      \
 	vlc-plugins-all
 
@@ -22,10 +25,16 @@ echo "Installing debloated packages..."
 echo "---------------------------------------------------------------"
 get-debloated-pkgs --add-common --prefer-nano
 
-echo "Building vlc-bittorrent plugin from AUR..."
+echo "Building vlc-bittorrent plugin from upstream..."
 echo "---------------------------------------------------------------"
-# vlc-bittorrent's configure defaults to C++14, but libtorrent 2.1 headers
-# require C++17 (std::string_view, std::variant). Append the flag to
-# makepkg.conf so it appears after -std=c++14 on the compile line.
-echo 'CXXFLAGS="$CXXFLAGS -std=c++17"' >> /etc/makepkg.conf
-( cd /tmp && make-aur-package vlc-bittorrent )
+# The AUR package (2.16) does not compile against libtorrent 2.1: it defaults
+# to C++14 and uses implicit conversions to libtorrent's strong typedefs,
+# both fixed on upstream master.
+git clone https://github.com/johang/vlc-bittorrent ./vlc-bittorrent
+(
+	cd ./vlc-bittorrent
+	autoreconf -i
+	./configure --prefix=/usr --libdir=/usr/lib/vlc/plugins/bittorrent
+	make -j"$(nproc)"
+	make install
+)
